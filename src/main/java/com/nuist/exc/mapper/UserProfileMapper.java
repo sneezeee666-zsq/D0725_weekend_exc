@@ -1,4 +1,5 @@
 package com.nuist.exc.mapper;
 
-public class UserProfileMapper {
+public interface UserProfileMapper {
+
 }

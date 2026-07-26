@@ -1,4 +1,4 @@
-package com.nuist.redis.util;
+package com.nuist.exc.util;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -63,6 +63,19 @@ public class RedisUtil {
             } else {
                 redisTemplate.delete(Arrays.asList(keys));
             }
+        }
+    }
+
+    /**
+     * 根据通配符模式批量删除 Key
+     * 用于清除分页缓存等批量场景
+     *
+     * @param pattern 通配符模式，如 demo:user:page:*
+     */
+    public void deleteByPattern(String pattern) {
+        Set<String> keys = redisTemplate.keys(pattern);
+        if (keys != null && !keys.isEmpty()) {
+            redisTemplate.delete(keys);
         }
     }
 

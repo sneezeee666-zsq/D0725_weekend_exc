@@ -1,4 +1,4 @@
-package mybatis.common;
+package com.nuist.exc.vo;
 
 import com.github.pagehelper.PageInfo;
 import lombok.Data;

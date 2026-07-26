@@ -1,6 +1,6 @@
-package com.nuist.redis.controller;
+package com.nuist.exc.controller;
 
-import com.nuist.redis.util.RedisUtil;
+import com.nuist.exc.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;

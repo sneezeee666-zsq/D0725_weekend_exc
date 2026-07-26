@@ -1,3 +1,34 @@
+app:
+  redis:
+    key-prefix: 'demo:' # 后面设置key的时候的统一前缀，方便统一管理
 spring:
-    application:
-        name: D0725_weekend_exc
+  data:
+    redis:
+      # redis基本连接配置
+      database: 0  # 使用的数据库索引 0-15
+      host: localhost # redis服务器地址
+      password: '' #默认没有，生产环境要设密码
+      port: 6379 #redis连接端口默认6379
+      timeout: 3000ms #连接超时时间
+      lettuce:
+        pool:
+          enabled: true #是否开启连接池
+          max-active: 8 #连接池最大连接数
+          max-idle: 8 #连接池最大空闲连接数
+          max-wait: 1000ms #连接池最大等待时间
+          min-idle: 3 #连接池最小空闲连接数
+  datasource:
+    url: jdbc:mysql://localhost:3306/demo_db?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.nuist.exc.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+server:
+  port: 80

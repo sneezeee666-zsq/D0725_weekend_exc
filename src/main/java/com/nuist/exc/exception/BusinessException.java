@@ -1,4 +1,4 @@
-package test.exception;
+package com.nuist.exc.exception;
 
 import lombok.Getter;
 
@@ -9,7 +9,7 @@ public class BusinessException extends RuntimeException{
         super(message);
         this.code = 500;
     }
-    public BusinessException(String message,Integer code){
+    public BusinessException(String message, Integer code){
         super(message);
         this.code = code;
     }

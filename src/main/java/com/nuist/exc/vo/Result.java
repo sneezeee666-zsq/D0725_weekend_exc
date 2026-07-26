@@ -1,4 +1,4 @@
-package test.vo;
+package com.nuist.exc.vo;
 
 import lombok.Data;
 

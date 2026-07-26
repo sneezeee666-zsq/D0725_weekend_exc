@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--每一个xml文件必须给对应的Mapper接口提供namespace映射
+来确保接口和xml的映射关系-->
+<!--suppress XmlUnresolvedReference -->
+<mapper namespace="com.nuist.exc.mapper.UserMapper">
+
+    <!--    公共sql片段   -->
+    <sql id="baseColumns">
+        id
+        ,name,age,email,create_time,update_time
+    </sql>
+
+
+    <update id="updateUser">
+        update users
+        <set>
+            <if test="user.name != null and user.name != ''">
+                name = #{user.name},
+            </if>
+            <if test="user.age != null">
+                age = #{user.age},
+            </if>
+            <if test="user.email != null and user.email != ''">
+                email = #{user.email},
+            </if>
+            <if test="user.createTime != null">
+                create_time = #{user.createTime},
+            </if>
+            <if test="user.updateTime != null">
+                update_time = #{user.updateTime},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+    <delete id="deleteUser">
+        delete from users where id = #{id}
+    </delete>
+
+    <select id="getUserById" resultType="com.nuist.exc.entity.User">
+        select
+        <include refid="baseColumns"/>
+        from users
+        where id = #{id}
+    </select>
+    <select id="selectAll" resultType="com.nuist.exc.entity.User">
+        select
+        <include refid="baseColumns"/>
+        from users
+        order by id desc
+    </select>
+    
+    <resultMap id="userWithProfile" type="User">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="age" column="age"/>
+        <result property="email" column="email"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <association property="userProfile" javaType="UserProfile">
+            <id property="id" column="profile_id"/>
+            <result property="userId" column="user_id"/>
+            <result property="phone" column="phone"/>
+            <result property="address" column="address"/>
+            <result property="avatar" column="avatar"/>
+            <result property="bio" column="bio"/>
+        </association>
+    </resultMap>
+
+    <select id="getUserByIdWithProfile" resultMap="userWithProfile">
+        select
+            u.id,
+            u.name,
+            u.age,
+            u.email,
+            u.create_time,
+            u.update_time,
+            p.id as profile_id,
+            p.phone,
+            p.address,
+            p.avatar,
+            p.bio
+        from users u
+        left join user_profiles p on u.id = p.user_id
+        where u.id = #{id}
+    </select>
+
+    <resultMap id="userWithOrders" type="User">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="age" column="age"/>
+        <result property="email" column="email"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <collection property="orders" ofType="Order">
+            <id property="id" column="order_id"/>
+            <result property="userId" column="user_id"/>
+            <result property="orderNo" column="order_no"/>
+            <result property="product" column="product"/>
+            <result property="amount" column="amount"/>
+            <result property="status" column="status"/>
+            <result property="createTime" column="order_create_time"/>
+        </collection>
+    </resultMap>
+
+    <select id="getUserByIdWithOrders" resultMap="userWithOrders">
+        select  u.id,
+            u.name,
+            u.age,
+            u.email,
+            u.create_time,
+            u.update_time,
+            o.id as order_id,
+            o.user_id,
+            o.order_no,
+            o.product,
+            o.amount,
+            o.status,
+            o.create_time as order_create_time
+        from users u
+        left join orders o on u.id = o.user_id
+        where u.id = #{id}
+    </select>
+    <select id="selectByName" resultType="com.nuist.exc.entity.User">
+        select
+        <include refid="baseColumns"/>
+        from users
+        where name = #{name}
+    </select>
+
+
+    <insert id="addUser" useGeneratedKeys="true" keyProperty="id">
+        -- 用动态sql拼接，实现不一定要插入所有数据，部分数据也能插入
+        insert into users
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">
+                name,
+            </if>
+            <if test="age != null and age != ''">
+                age,
+            </if>
+            <if test="email != null and email != ''">
+                email,
+            </if>
+            <if test="createTime != null and createTime != ''">
+                create_time,
+            </if>
+            <if test="updateTime != null and updateTime != ''">
+                update_time,
+            </if>
+        </trim>
+        -- 两个括号，一个用于插入的列，一个用于插入的值
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">
+                #{name},
+            </if>
+            <if test="age != null and age != ''">
+                #{age},
+            </if>
+            <if test="email != null and email != ''">
+                #{email},
+            </if>
+            <if test="createTime != null and createTime != ''">
+                #{createTime},
+            </if>
+            <if test="updateTime != null and updateTime != ''">
+                #{updateTime},
+            </if>
+        </trim>
+
+    </insert>
+
+
+</mapper>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户信息管理系统</title>
+  <!-- Element Plus 样式 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus/dist/index.css">
+  <style>
+    /* ========== 全局重置 & 基础样式 ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif; }
+
+    /* ========== 登录页 ========== */
+    .login-container {
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .login-card {
+      width: 420px; padding: 40px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+    }
+    .login-card h2 {
+      text-align: center; margin-bottom: 8px;
+      font-size: 26px; color: #303133;
+    }
+    .login-card .subtitle {
+      text-align: center; margin-bottom: 30px;
+      font-size: 14px; color: #909399;
+    }
+    .login-card .el-button { width: 100%; height: 44px; font-size: 16px; margin-top: 8px; }
+    .login-card .login-error { margin-top: 12px; }
+
+    /* ========== 主布局 ========== */
+    .app-layout { display: flex; height: 100vh; background: #f5f7fa; }
+
+    .sidebar {
+      width: 220px; background: #304156; color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0;
+      transition: width 0.3s;
+    }
+    .sidebar-header {
+      padding: 20px; text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar-header h2 { font-size: 18px; font-weight: 600; color: #fff; }
+    .sidebar-header p { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+    .sidebar-menu { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .sidebar-menu .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 20px; cursor: pointer;
+      color: rgba(255,255,255,0.7); font-size: 14px;
+      transition: all 0.2s; border-left: 3px solid transparent;
+    }
+    .sidebar-menu .menu-item:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .sidebar-menu .menu-item.active { color: #fff; background: #409eff; border-left-color: #fff; }
+    .sidebar-menu .menu-item .icon { font-size: 18px; }
+    .sidebar-footer {
+      padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar-footer .menu-item { padding: 10px 0; color: rgba(255,255,255,0.6); }
+
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 24px; background: #fff; border-bottom: 1px solid #e4e7ed;
+      flex-shrink: 0;
+    }
+    .topbar h3 { font-size: 18px; color: #303133; font-weight: 500; }
+    .topbar .user-info { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #606266; }
+    .content-area { flex: 1; overflow-y: auto; padding: 24px; }
+
+    /* ========== 仪表盘 ========== */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 24px; }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06); transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card .stat-value { font-size: 32px; font-weight: 700; color: #303133; }
+    .stat-card .stat-label { font-size: 14px; color: #909399; margin-top: 4px; }
+    .stat-card .stat-icon { font-size: 36px; float: right; opacity: 0.2; }
+
+    .welcome-section { background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .welcome-section h4 { font-size: 20px; color: #303133; margin-bottom: 12px; }
+    .welcome-section p { color: #606266; line-height: 1.8; font-size: 14px; }
+
+    /* ========== 用户管理 ========== */
+    .table-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    .table-toolbar .left { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .detail-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+    /* ========== Redis 演示 ========== */
+    .redis-section { margin-bottom: 20px; }
+    .redis-section .demo-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    .redis-section .demo-card h4 { font-size: 16px; margin-bottom: 16px; color: #303133; }
+    .redis-section .form-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 12px; }
+    .redis-section .form-row .el-input { width: 180px; }
+    .redis-section .result-box {
+      background: #f5f7fa; border-radius: 6px; padding: 12px 16px;
+      font-size: 13px; color: #606266; margin-top: 8px;
+      max-height: 200px; overflow-y: auto;
+      white-space: pre-wrap; word-break: break-all;
+    }
+
+    /* ========== 注解练习 ========== */
+    .annotation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+
+    /* ========== 响应式 ========== */
+    @media (max-width: 768px) {
+      .sidebar { width: 60px; }
+      .sidebar-header h2, .sidebar-header p, .sidebar-menu .menu-item .label, .sidebar-footer .menu-item .label { display: none; }
+      .sidebar-menu .menu-item { justify-content: center; padding: 14px 0; }
+      .sidebar-footer .menu-item { justify-content: center; }
+      .login-card { width: 90%; margin: 20px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .annotation-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ========== 滚动条美化 ========== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c0c4cc; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #909399; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- ===== 登录页 ===== -->
+    <div v-if="!loggedIn" class="login-container">
+      <div class="login-card">
+        <h2>🐱 用户管理系统</h2>
+        <p class="subtitle">Spring Boot + MyBatis + Redis 综合练习</p>
+        <el-form :model="loginForm" @keyup.enter="doLogin" label-position="top">
+          <el-form-item label="用户名">
+            <el-input v-model="loginForm.username" placeholder="请输入用户名（如：张三）" prefix-icon="User" size="large" />
+          </el-form-item>
+          <el-form-item label="密码">
+            <el-input v-model="loginForm.password" type="password" placeholder="固定密码：123456" prefix-icon="Lock" size="large" show-password />
+          </el-form-item>
+          <el-button type="primary" @click="doLogin" :loading="loginLoading" size="large">
+            {{ loginLoading ? '登录中...' : '登 录' }}
+          </el-button>
+        </el-form>
+        <div v-if="loginError" class="login-error">
+          <el-alert :title="loginError" type="error" show-icon :closable="false" />
+        </div>
+        <div style="text-align:center;margin-top:16px;font-size:12px;color:#c0c4cc;">
+          提示：密码固定为 123456，请使用测试用户（张三/李四/王五）登录
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 主应用 ===== -->
+    <div v-else class="app-layout">
+      <!-- 侧边栏 -->
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <h2>🐱 管理</h2>
+          <p>{{ currentUser?.name || '用户' }}，你好！</p>
+        </div>
+        <div class="sidebar-menu">
+          <div v-for="item in menuItems" :key="item.key"
+               class="menu-item" :class="{ active: currentTab === item.key }"
+               @click="currentTab = item.key">
+            <span class="icon">{{ item.icon }}</span>
+            <span class="label">{{ item.label }}</span>
+          </div>
+        </div>
+        <div class="sidebar-footer">
+          <div class="menu-item" @click="doLogout" style="cursor:pointer;">
+            <span class="icon">🚪</span>
+            <span class="label">退出登录</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主内容区 -->
+      <div class="main-area">
+        <div class="topbar">
+          <h3>{{ currentTabLabel }}</h3>
+          <div class="user-info">
+            <el-tag type="success" size="small" effect="dark">已登录</el-tag>
+            <span>{{ currentUser?.name }}</span>
+            <span style="color:#c0c4cc;font-size:12px;">ID: {{ currentUser?.id }}</span>
+          </div>
+        </div>
+
+        <div class="content-area">
+          <!-- ===== 首页 ===== -->
+          <div v-show="currentTab === 'dashboard'">
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-icon">👤</div>
+                <div class="stat-value">{{ stats.totalUsers }}</div>
+                <div class="stat-label">用户总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon">📋</div>
+                <div class="stat-value">{{ stats.totalOrders }}</div>
+                <div class="stat-label">订单总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon">💾</div>
+                <div class="stat-value">{{ stats.redisKeys }}</div>
+                <div class="stat-label">缓存 Key 数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-value">{{ stats.apiCount }}</div>
+                <div class="stat-label">API 端点数</div>
+              </div>
+            </div>
+            <div class="welcome-section">
+              <h4>👋 欢迎回来，{{ currentUser?.name }}！</h4>
+              <p>
+                本项目是一个基于 <strong>Spring Boot 3</strong> + <strong>MyBatis</strong> + <strong>Redis</strong> 的
+                用户信息管理 RESTful 服务前端演示。<br>
+                左侧菜单可以切换功能模块：<br>
+                · <strong>用户管理</strong> — 完整的 CRUD 操作（查单用户、分页、新增、更新、删除）<br>
+                · <strong>关联查询</strong> — 一对一用户详情（Profile）和一对多订单列表（Orders）<br>
+                · <strong>Redis 演示</strong> — Hash / List / Set / ZSet 四种数据类型业务场景<br>
+                · <strong>注解练习</strong> — @RequestHeader、@CookieValue、@ModelAttribute 等 Spring MVC 注解演示
+              </p>
+            </div>
+          </div>
+
+          <!-- ===== 用户管理 ===== -->
+          <div v-show="currentTab === 'users'">
+            <div class="table-toolbar">
+              <div class="left">
+                <el-input v-model="searchName" placeholder="搜索用户名..." clearable style="width:200px;" @change="fetchUsers" />
+                <el-button type="primary" @click="fetchUsers">🔍 查询</el-button>
+              </div>
+              <el-button type="success" @click="showAddDialog">➕ 新增用户</el-button>
+            </div>
+
+            <el-table :data="userList" border stripe style="width:100%;" v-loading="userLoading" empty-text="暂无用户数据">
+              <el-table-column prop="id" label="ID" width="70" align="center" />
+              <el-table-column prop="name" label="用户名" min-width="120" />
+              <el-table-column prop="age" label="年龄" width="80" align="center" />
+              <el-table-column prop="email" label="邮箱" min-width="200" />
+              <el-table-column prop="createTime" label="创建时间" width="180" />
+              <el-table-column label="操作" width="200" align="center" fixed="right">
+                <template #default="{ row }">
+                  <el-button size="small" type="primary" @click="showEditDialog(row)">编辑</el-button>
+                  <el-button size="small" type="danger" @click="confirmDelete(row)">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+              <el-pagination
+                v-model:current-page="pageNum"
+                v-model:page-size="pageSize"
+                :total="total"
+                :page-sizes="[5,10,20,50]"
+                layout="total, sizes, prev, pager, next"
+                @size-change="fetchUsers"
+                @current-change="fetchUsers" />
+            </div>
+          </div>
+
+          <!-- ===== 关联查询 ===== -->
+          <div v-show="currentTab === 'relations'">
+            <div class="detail-card" style="margin-bottom:20px;">
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <span style="font-weight:500;">用户 ID：</span>
+                <el-input-number v-model="relationUserId" :min="1" :max="9999" />
+                <el-button type="primary" @click="fetchProfile">📋 查看个人资料</el-button>
+                <el-button type="warning" @click="fetchOrders">📦 查看订单列表</el-button>
+              </div>
+            </div>
+
+            <!-- Profile -->
+            <div v-if="profileData" class="detail-card" style="margin-bottom:20px;">
+              <h4 style="margin-bottom:16px;">👤 用户详情（一对一关联）</h4>
+              <el-descriptions :column="2" border>
+                <el-descriptions-item label="用户ID">{{ profileData.id }}</el-descriptions-item>
+                <el-descriptions-item label="用户名">{{ profileData.name }}</el-descriptions-item>
+                <el-descriptions-item label="年龄">{{ profileData.age }}</el-descriptions-item>
+                <el-descriptions-item label="邮箱">{{ profileData.email }}</el-descriptions-item>
+                <el-descriptions-item label="电话" :span="2">{{ profileData.userProfile?.phone || '暂无' }}</el-descriptions-item>
+                <el-descriptions-item label="地址" :span="2">{{ profileData.userProfile?.address || '暂无' }}</el-descriptions-item>
+                <el-descriptions-item label="头像" :span="2">{{ profileData.userProfile?.avatar || '暂无' }}</el-descriptions-item>
+                <el-descriptions-item label="简介" :span="2">{{ profileData.userProfile?.bio || '暂无' }}</el-descriptions-item>
+              </el-descriptions>
+            </div>
+
+            <!-- Orders -->
+            <div v-if="ordersData" class="detail-card">
+              <h4 style="margin-bottom:16px;">📦 订单列表（一对多关联）</h4>
+              <el-table :data="ordersData.orders || []" border stripe style="width:100%;" empty-text="该用户暂无订单">
+                <el-table-column prop="id" label="订单ID" width="70" align="center" />
+                <el-table-column prop="orderNo" label="订单号" width="160" />
+                <el-table-column prop="product" label="商品" min-width="160" />
+                <el-table-column prop="amount" label="金额" width="120">
+                  <template #default="{ row }">¥{{ row.amount }}</template>
+                </el-table-column>
+                <el-table-column prop="status" label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-tag :type="row.status === 1 ? 'success' : row.status === 2 ? 'danger' : 'warning'" size="small">
+                      {{ row.status === 1 ? '已支付' : row.status === 2 ? '已取消' : '待支付' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="createTime" label="创建时间" width="180" />
+              </el-table>
+            </div>
+          </div>
+
+          <!-- ===== Redis 演示 ===== -->
+          <div v-show="currentTab === 'redis'">
+            <el-tabs v-model="redisTab" type="card">
+              <!-- Hash -->
+              <el-tab-pane label="🧩 Hash" name="hash">
+                <div class="redis-section">
+                  <div class="demo-card">
+                    <h4>📝 写入 Hash 缓存</h4>
+                    <div class="form-row">
+                      <el-input v-model="hashForm.id" placeholder="用户ID" type="number" />
+                      <el-input v-model="hashForm.name" placeholder="用户名" />
+                      <el-input v-model="hashForm.age" placeholder="年龄" type="number" />
+                      <el-input v-model="hashForm.email" placeholder="邮箱" />
+                      <el-button type="primary" @click="doHashSet" :loading="loading.hashSet">写入缓存</el-button>
+                    </div>
+                    <div v-if="hashSetResult" class="result-box">{{ hashSetResult }}</div>
+                  </div>
+                  <div class="demo-card">
+                    <h4>📖 读取 Hash 缓存</h4>
+                    <div class="form-row">
+                      <el-input v-model="hashGetId" placeholder="用户ID" type="number" style="width:120px;" />
+                      <el-button type="primary" @click="doHashGet">读取全部字段</el-button>
+                      <el-input v-model="hashGetField" placeholder="字段名(name/age/email)" style="width:180px;" />
+                      <el-button type="success" @click="doHashGetField">读取单个字段</el-button>
+                    </div>
+                    <div v-if="hashGetResult" class="result-box">{{ hashGetResult }}</div>
+                  </div>
+                </div>
+              </el-tab-pane>
+
+              <!-- List -->
+              <el-tab-pane label="📋 List" name="list">
+                <div class="redis-section">
+                  <div class="demo-card">
+                    <h4>📝 发布动态（最新在前）</h4>
+                    <div class="form-row">
+                      <el-input v-model="listUserId" placeholder="用户ID" type="number" style="width:120px;" />
+                      <el-input v-model="listMsg" placeholder="动态内容..." style="width:300px;" />
+                      <el-button type="primary" @click="doTimelinePush" :loading="loading.timelinePush">发布</el-button>
+                    </div>
+                    <div v-if="timelinePushResult" class="result-box">{{ timelinePushResult }}</div>
+                  </div>
+                  <div class="demo-card">
+                    <h4>📖 查看动态时间线</h4>
+                    <div class="form-row">
+                      <el-input v-model="listUserId2" placeholder="用户ID" type="number" style="width:120px;" />
+                      <el-input-number v-model="listCount" :min="1" :max="100" />
+                      <el-button type="primary" @click="doTimelineGet">查询</el-button>
+                    </div>
+                    <div v-if="timelineGetResult" class="result-box">{{ timelineGetResult }}</div>
+                  </div>
+                </div>
+              </el-tab-pane>
+
+              <!-- Set -->
+              <el-tab-pane label="🎯 Set" name="set">
+                <div class="redis-section">
+                  <div class="demo-card">
+                    <h4>👍 文章点赞（自动去重）</h4>
+                    <div class="form-row">
+                      <el-input v-model="likeArticleId" placeholder="文章ID" type="number" style="width:140px;" />
+                      <el-input v-model="likeUserId" placeholder="用户ID" type="number" style="width:140px;" />
+                      <el-button type="danger" @click="doLike" :loading="loading.like">点赞</el-button>
+                    </div>
+                    <div v-if="likeResult" class="result-box">{{ likeResult }}</div>
+                  </div>
+                  <div class="demo-card">
+                    <h4>🔗 共同好友查询（交集）</h4>
+                    <div class="form-row">
+                      <el-input v-model="commonUser1" placeholder="用户1" style="width:140px;" />
+                      <el-input v-model="commonUser2" placeholder="用户2" style="width:140px;" />
+                      <el-button type="primary" @click="doCommonFriends" :loading="loading.commonFriends">查询交集</el-button>
+                    </div>
+                    <div v-if="commonFriendsResult" class="result-box">{{ commonFriendsResult }}</div>
+                  </div>
+                </div>
+              </el-tab-pane>
+
+              <!-- ZSet -->
+              <el-tab-pane label="🏆 ZSet" name="zset">
+                <div class="redis-section">
+                  <div class="demo-card">
+                    <h4>📝 更新用户积分</h4>
+                    <div class="form-row">
+                      <el-input v-model="rankUserId" placeholder="用户ID" style="width:140px;" />
+                      <el-input-number v-model="rankScore" :min="0" :max="99999" />
+                      <el-button type="warning" @click="doRankUpdate" :loading="loading.rankUpdate">更新积分</el-button>
+                    </div>
+                    <div v-if="rankUpdateResult" class="result-box">{{ rankUpdateResult }}</div>
+                  </div>
+                  <div class="demo-card">
+                    <h4>📊 排行榜 Top N</h4>
+                    <div class="form-row">
+                      <el-input-number v-model="rankTopN" :min="1" :max="100" />
+                      <el-button type="primary" @click="doRankTop" :loading="loading.rankTop">查看排行</el-button>
+                    </div>
+                    <div v-if="rankTopResult" class="result-box">{{ rankTopResult }}</div>
+                  </div>
+                  <div class="demo-card">
+                    <h4>🔍 查询用户排名</h4>
+                    <div class="form-row">
+                      <el-input v-model="rankQueryId" placeholder="用户ID" style="width:140px;" />
+                      <el-button type="success" @click="doRankQuery" :loading="loading.rankQuery">查询排名</el-button>
+                    </div>
+                    <div v-if="rankQueryResult" class="result-box">{{ rankQueryResult }}</div>
+                  </div>
+                </div>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+
+          <!-- ===== 注解练习 ===== -->
+          <div v-show="currentTab === 'annotations'">
+            <div class="annotation-grid">
+              <div class="detail-card">
+                <h4 style="margin-bottom:12px;">📡 @RequestHeader — User-Agent</h4>
+                <el-button type="primary" @click="fetchUserAgent" :loading="loading.ua">获取 User-Agent</el-button>
+                <div v-if="userAgent" class="result-box" style="margin-top:12px;">{{ userAgent }}</div>
+              </div>
+              <div class="detail-card">
+                <h4 style="margin-bottom:12px;">🍪 @CookieValue — JSESSIONID</h4>
+                <el-button type="primary" @click="fetchSessionInfo" :loading="loading.session">获取 Session ID</el-button>
+                <div v-if="sessionId" class="result-box" style="margin-top:12px;">{{ sessionId }}</div>
+              </div>
+              <div class="detail-card">
+                <h4 style="margin-bottom:12px;">🔎 @ModelAttribute — 用户搜索</h4>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                  <el-input v-model="searchForm.name" placeholder="按姓名搜索" style="width:150px;" />
+                  <el-input v-model="searchForm.email" placeholder="按邮箱搜索" style="width:200px;" />
+                  <el-button type="primary" @click="doSearch" :loading="loading.search">搜索</el-button>
+                </div>
+                <div v-if="searchResult" class="result-box">{{ searchResult }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Scripts ========== -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue"></script>
+  <script>
+    const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+
+    // =============================================
+    // API 通用请求封装
+    // =============================================
+    const BASE = '';
+
+    async function api(url, options = {}) {
+      const config = {
+        method: options.method || 'GET',
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+        credentials: 'include',
+      };
+      if (options.body && config.method !== 'GET') {
+        config.body = JSON.stringify(options.body);
+      }
+      const resp = await fetch(BASE + url, config);
+      // 检测拦截器是否重定向到登录页
+      if (resp.redirected) {
+        throw new Error('SESSION_EXPIRED');
+      }
+      const text = await resp.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        // 如果返回的不是 JSON（如被拦截器重定向到了 HTML），则视为未登录
+        // 但上面的 redirected 检测已经处理了这种情况，这里作为兜底
+        if (text.includes('<!DOCTYPE') || text.includes('<html')) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('服务器返回格式异常');
+      }
+    }
+
+    // =============================================
+    // Vue App
+    // =============================================
+    const app = createApp({
+      setup() {
+        // ---- 全局状态 ----
+        const loggedIn = ref(false);
+        const currentUser = ref(null);
+        const loginLoading = ref(false);
+        const loginError = ref('');
+        const loginForm = reactive({ username: '', password: '' });
+
+        const currentTab = ref('dashboard');
+        const menuItems = [
+          { key: 'dashboard', icon: '🏠', label: '首页' },
+          { key: 'users', icon: '👥', label: '用户管理' },
+          { key: 'relations', icon: '🔗', label: '关联查询' },
+          { key: 'redis', icon: '💾', label: 'Redis 演示' },
+          { key: 'annotations', icon: '📝', label: '注解练习' },
+        ];
+        const currentTabLabel = computed(() => {
+          const item = menuItems.find(m => m.key === currentTab.value);
+          return item ? item.label : '';
+        });
+
+        const loading = reactive({
+          ua: false, session: false, search: false,
+          hashSet: false, timelinePush: false, like: false,
+          rankUpdate: false, rankTop: false, rankQuery: false,
+          commonFriends: false,
+        });
+
+        // ---- 仪表盘 ----
+        const stats = reactive({ totalUsers: 0, totalOrders: 0, redisKeys: 0, apiCount: 18 });
+
+        // ---- 用户管理 ----
+        const userList = ref([]);
+        const userLoading = ref(false);
+        const pageNum = ref(1);
+        const pageSize = ref(10);
+        const total = ref(0);
+        const searchName = ref('');
+        const userDialog = reactive({ visible: false, title: '', isEdit: false });
+        const userForm = reactive({ id: null, name: '', age: null, email: '' });
+        const userFormRules = {
+          name: [{ required: true, message: '用户名不能为空', trigger: 'blur' }],
+          email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
+        };
+        const userFormRef = ref(null);
+
+        // ---- 关联查询 ----
+        const relationUserId = ref(1);
+        const profileData = ref(null);
+        const ordersData = ref(null);
+
+        // ---- Redis Hash ----
+        const hashForm = reactive({ id: null, name: '', age: null, email: '' });
+        const hashSetResult = ref('');
+        const hashGetId = ref('');
+        const hashGetField = ref('');
+        const hashGetResult = ref('');
+
+        // ---- Redis List ----
+        const listUserId = ref('');
+        const listMsg = ref('');
+        const timelinePushResult = ref('');
+        const listUserId2 = ref('');
+        const listCount = ref(10);
+        const timelineGetResult = ref('');
+
+        // ---- Redis Set ----
+        const likeArticleId = ref('');
+        const likeUserId = ref('');
+        const likeResult = ref('');
+        const commonUser1 = ref('');
+        const commonUser2 = ref('');
+        const commonFriendsResult = ref('');
+
+        // ---- Redis ZSet ----
+        const rankUserId = ref('');
+        const rankScore = ref(100);
+        const rankUpdateResult = ref('');
+        const rankTopN = ref(10);
+        const rankTopResult = ref('');
+        const rankQueryId = ref('');
+        const rankQueryResult = ref('');
+
+        // ---- 注解练习 ----
+        const userAgent = ref('');
+        const sessionId = ref('');
+        const searchForm = reactive({ name: '', email: '' });
+        const searchResult = ref('');
+
+        // ---- 工具函数 ----
+        function showToast(message, type = 'success') {
+          ElementPlus.ElMessage({ message, type, duration: 3000 });
+        }
+
+        function showError(message) {
+          ElementPlus.ElMessage.error(message || '操作失败');
+        }
+
+        function handleApiResult(res, successMsg, failMsg) {
+          if (!res) { showError('请求失败，请检查网络'); return null; }
+          if (res.code === 200) {
+            if (successMsg) showToast(successMsg);
+            return res.data;
+          }
+          showError(res.message || failMsg || '操作失败');
+          return null;
+        }
+
+        // ---- 登录/认证 ----
+        async function checkLogin() {
+          try {
+            const res = await api('/api/users/me');
+            if (res && res.code === 200 && res.data) {
+              currentUser.value = res.data;
+              loggedIn.value = true;
+              return true;
+            }
+          } catch (e) {
+            // 未登录
+          }
+          return false;
+        }
+
+        async function doLogin() {
+          if (!loginForm.username) { loginError.value = '请输入用户名'; return; }
+          if (!loginForm.password) { loginError.value = '请输入密码'; return; }
+          loginLoading.value = true;
+          loginError.value = '';
+          try {
+            const res = await api('/api/login', {
+              method: 'POST',
+              body: { username: loginForm.username, password: loginForm.password },
+            });
+            if (res && res.code === 200) {
+              loginError.value = '';
+              await checkLogin();
+              showToast('登录成功，喵！');
+              // 加载首页数据
+              fetchStats();
+              fetchUsers();
+            } else {
+              loginError.value = res.message || '登录失败';
+            }
+          } catch (e) {
+            if (e.message === 'SESSION_EXPIRED') {
+              loginError.value = '会话已过期，请重新登录';
+            } else {
+              loginError.value = '网络错误，请检查后端是否启动';
+            }
+          } finally {
+            loginLoading.value = false;
+          }
+        }
+
+        async function doLogout() {
+          try {
+            const res = await api('/api/logout');
+            if (res && res.code === 200) {
+              showToast('已退出登录，喵！');
+            }
+          } catch (e) { /* ignore */ }
+          loggedIn.value = false;
+          currentUser.value = null;
+        }
+
+        // ---- 仪表盘数据 ----
+        async function fetchStats() {
+          try {
+            const res = await api('/api/users');
+            if (res && res.code === 200 && res.data) {
+              stats.totalUsers = res.data.total || 0;
+            }
+            // 尝试获取订单统计
+            try {
+              const res2 = await api('/api/users/1/orders');
+              if (res2 && res2.code === 200 && res2.data && res2.data.orders) {
+                stats.totalOrders = res2.data.orders.length;
+              }
+            } catch(e) { /* ignore */ }
+          } catch(e) { /* ignore */ }
+        }
+
+        // ---- 用户 CRUD ----
+        async function fetchUsers() {
+          userLoading.value = true;
+          try {
+            let url = `/api/users?pageNum=${pageNum.value}&pageSize=${pageSize.value}`;
+            // 如果有搜索词，使用 search 接口
+            if (searchName.value) {
+              url = `/api/users/search?name=${encodeURIComponent(searchName.value)}&pageNum=1&pageSize=${pageSize.value}`;
+            }
+            const res = await api(url);
+            if (res && res.code === 200 && res.data) {
+              userList.value = res.data.list || [];
+              total.value = res.data.total || 0;
+              if (!searchName.value) {
+                pageNum.value = res.data.pageNum || 1;
+              }
+            } else {
+              userList.value = [];
+              total.value = 0;
+            }
+          } catch (e) {
+            showError('获取用户列表失败');
+          } finally {
+            userLoading.value = false;
+          }
+        }
+
+        function showAddDialog() {
+          userDialog.title = '➕ 新增用户';
+          userDialog.isEdit = false;
+          userForm.id = null;
+          userForm.name = '';
+          userForm.age = null;
+          userForm.email = '';
+          userDialog.visible = true;
+        }
+
+        function showEditDialog(row) {
+          userDialog.title = '✏️ 编辑用户';
+          userDialog.isEdit = true;
+          userForm.id = row.id;
+          userForm.name = row.name;
+          userForm.age = row.age;
+          userForm.email = row.email;
+          userDialog.visible = true;
+        }
+
+        async function submitUser() {
+          if (userFormRef.value) {
+            try {
+              await userFormRef.value.validate();
+            } catch {
+              return;
+            }
+          }
+          try {
+            if (userDialog.isEdit) {
+              const res = await api(`/api/users/${userForm.id}`, {
+                method: 'PUT',
+                body: { name: userForm.name, age: userForm.age, email: userForm.email },
+              });
+              if (handleApiResult(res, '更新成功，喵！')) {
+                userDialog.visible = false;
+                fetchUsers();
+              }
+            } else {
+              const res = await api('/api/users', {
+                method: 'POST',
+                body: { name: userForm.name, age: userForm.age, email: userForm.email },
+              });
+              if (handleApiResult(res, '新增成功，喵！')) {
+                userDialog.visible = false;
+                fetchUsers();
+              }
+            }
+          } catch (e) {
+            showError('操作失败');
+          }
+        }
+
+        function confirmDelete(row) {
+          ElementPlus.ElMessageBox.confirm(
+            `确定要删除用户「${row.name}」(ID: ${row.id}) 吗？`,
+            '删除确认',
+            { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' }
+          ).then(async () => {
+            try {
+              const res = await api(`/api/users/${row.id}`, { method: 'DELETE' });
+              if (handleApiResult(res, '删除成功，喵！')) {
+                fetchUsers();
+              }
+            } catch (e) {
+              showError('删除失败');
+            }
+          }).catch(() => {});
+        }
+
+        // ---- 关联查询 ----
+        async function fetchProfile() {
+          try {
+            const res = await api(`/api/users/${relationUserId.value}/profile`);
+            const data = handleApiResult(res, null, '获取用户资料失败');
+            if (data) {
+              profileData.value = data;
+              ordersData.value = null;
+            }
+          } catch (e) { showError('获取用户资料失败'); }
+        }
+
+        async function fetchOrders() {
+          try {
+            const res = await api(`/api/users/${relationUserId.value}/orders`);
+            const data = handleApiResult(res, null, '获取订单列表失败');
+            if (data) {
+              ordersData.value = data;
+              profileData.value = null;
+            }
+          } catch (e) { showError('获取订单列表失败'); }
+        }
+
+        // ---- Redis Hash ----
+        async function doHashSet() {
+          if (!hashForm.id) { showError('请输入用户ID'); return; }
+          loading.hashSet = true;
+          try {
+            const res = await api('/api/redis/hash/user', {
+              method: 'POST',
+              body: { id: Number(hashForm.id), name: hashForm.name, age: hashForm.age ? Number(hashForm.age) : null, email: hashForm.email },
+            });
+            const msg = handleApiResult(res, 'Hash 写入成功');
+            if (msg) hashSetResult.value = JSON.stringify(msg, null, 2);
+          } catch (e) { showError('操作失败'); }
+          finally { loading.hashSet = false; }
+        }
+
+        async function doHashGet() {
+          if (!hashGetId.value) { showError('请输入用户ID'); return; }
+          try {
+            const res = await api(`/api/redis/hash/user/${hashGetId.value}`);
+            const data = handleApiResult(res);
+            if (data) hashGetResult.value = JSON.stringify(data, null, 2);
+          } catch (e) { showError('获取失败'); }
+        }
+
+        async function doHashGetField() {
+          if (!hashGetId.value || !hashGetField.value) { showError('请输入用户ID和字段名'); return; }
+          try {
+            const res = await api(`/api/redis/hash/user/${hashGetId.value}/${hashGetField.value}`);
+            const data = handleApiResult(res);
+            if (data !== null && data !== undefined) hashGetResult.value = `${hashGetField.value} = ${JSON.stringify(data)}`;
+          } catch (e) { showError('获取失败'); }
+        }
+
+        // ---- Redis List ----
+        async function doTimelinePush() {
+          if (!listUserId.value || !listMsg.value) { showError('请输入用户ID和动态内容'); return; }
+          loading.timelinePush = true;
+          try {
+            const res = await api(`/api/redis/timeline?userId=${listUserId.value}&msg=${encodeURIComponent(listMsg.value)}`, { method: 'POST' });
+            const msg = handleApiResult(res, '动态发布成功');
+            if (msg) timelinePushResult.value = msg;
+          } catch (e) { showError('发布失败'); }
+          finally { loading.timelinePush = false; }
+        }
+
+        async function doTimelineGet() {
+          if (!listUserId2.value) { showError('请输入用户ID'); return; }
+          try {
+            const res = await api(`/api/redis/timeline?userId=${listUserId2.value}&count=${listCount.value}`);
+            const data = handleApiResult(res);
+            if (data) timelineGetResult.value = JSON.stringify(data, null, 2);
+          } catch (e) { showError('获取失败'); }
+        }
+
+        // ---- Redis Set ----
+        async function doLike() {
+          if (!likeArticleId.value || !likeUserId.value) { showError('请输入文章ID和用户ID'); return; }
+          loading.like = true;
+          try {
+            const res = await api(`/api/redis/like?articleId=${likeArticleId.value}&userId=${likeUserId.value}`, { method: 'POST' });
+            const msg = handleApiResult(res, '点赞操作完成');
+            if (msg) likeResult.value = msg;
+          } catch (e) { showError('操作失败'); }
+          finally { loading.like = false; }
+        }
+
+        async function doCommonFriends() {
+          if (!commonUser1.value || !commonUser2.value) { showError('请输入两个用户ID'); return; }
+          loading.commonFriends = true;
+          try {
+            const res = await api(`/api/redis/common-friends?user1=${commonUser1.value}&user2=${commonUser2.value}`);
+            const data = handleApiResult(res);
+            if (data) commonFriendsResult.value = JSON.stringify(data, null, 2);
+          } catch (e) { showError('查询失败'); }
+          finally { loading.commonFriends = false; }
+        }
+
+        // ---- Redis ZSet ----
+        async function doRankUpdate() {
+          if (!rankUserId.value) { showError('请输入用户ID'); return; }
+          loading.rankUpdate = true;
+          try {
+            const res = await api(`/api/redis/rank/update?userId=${rankUserId.value}&score=${rankScore.value}`, { method: 'POST' });
+            const msg = handleApiResult(res, '积分更新成功');
+            if (msg) rankUpdateResult.value = msg;
+          } catch (e) { showError('更新失败'); }
+          finally { loading.rankUpdate = false; }
+        }
+
+        async function doRankTop() {
+          loading.rankTop = true;
+          try {
+            const res = await api(`/api/redis/rank/top?n=${rankTopN.value}`);
+            const data = handleApiResult(res);
+            if (data) rankTopResult.value = JSON.stringify(data, null, 2);
+          } catch (e) { showError('查询失败'); }
+          finally { loading.rankTop = false; }
+        }
+
+        async function doRankQuery() {
+          if (!rankQueryId.value) { showError('请输入用户ID'); return; }
+          loading.rankQuery = true;
+          try {
+            const res = await api(`/api/redis/rank/${rankQueryId.value}`);
+            const data = handleApiResult(res);
+            if (data !== null && data !== undefined) rankQueryResult.value = JSON.stringify(data, null, 2);
+          } catch (e) { showError('查询失败'); }
+          finally { loading.rankQuery = false; }
+        }
+
+        // ---- 注解练习 ----
+        async function fetchUserAgent() {
+          loading.ua = true;
+          try {
+            const res = await api('/api/users/ua');
+            const data = handleApiResult(res);
+            if (data) userAgent.value = data;
+          } catch (e) { showError('获取 User-Agent 失败'); }
+          finally { loading.ua = false; }
+        }
+
+        async function fetchSessionInfo() {
+          loading.session = true;
+          try {
+            const res = await api('/api/users/session-info');
+            const data = handleApiResult(res);
+            if (data) sessionId.value = data;
+          } catch (e) { showError('获取 Session ID 失败'); }
+          finally { loading.session = false; }
+        }
+
+        async function doSearch() {
+          loading.search = true;
+          try {
+            const params = new URLSearchParams();
+            if (searchForm.name) params.append('name', searchForm.name);
+            if (searchForm.email) params.append('email', searchForm.email);
+            const res = await api(`/api/users/search?${params.toString()}`);
+            const data = handleApiResult(res);
+            if (data) searchResult.value = JSON.stringify(data, null, 2);
+          } catch (e) { showError('搜索失败'); }
+          finally { loading.search = false; }
+        }
+
+        // ---- 生命周期 ----
+        onMounted(async () => {
+          const ok = await checkLogin();
+          if (ok) {
+            fetchStats();
+            fetchUsers();
+          }
+        });
+
+        return {
+          // 登录
+          loggedIn, currentUser, loginLoading, loginError, loginForm,
+          doLogin, doLogout,
+          // 导航
+          currentTab, menuItems, currentTabLabel,
+          // loading
+          loading,
+          // 仪表盘
+          stats,
+          // 用户管理
+          userList, userLoading, pageNum, pageSize, total, searchName,
+          userDialog, userForm, userFormRules, userFormRef,
+          fetchUsers, showAddDialog, showEditDialog, submitUser, confirmDelete,
+          // 关联查询
+          relationUserId, profileData, ordersData, fetchProfile, fetchOrders,
+          // Redis 各 tab 状态
+          redisTab: ref('hash'),
+          // Hash
+          hashForm, hashSetResult, hashGetId, hashGetField, hashGetResult,
+          doHashSet, doHashGet, doHashGetField,
+          // List
+          listUserId, listMsg, timelinePushResult,
+          listUserId2, listCount, timelineGetResult,
+          doTimelinePush, doTimelineGet,
+          // Set
+          likeArticleId, likeUserId, likeResult,
+          commonUser1, commonUser2, commonFriendsResult,
+          doLike, doCommonFriends,
+          // ZSet
+          rankUserId, rankScore, rankUpdateResult,
+          rankTopN, rankTopResult,
+          rankQueryId, rankQueryResult,
+          doRankUpdate, doRankTop, doRankQuery,
+          // 注解练习
+          userAgent, sessionId, searchForm, searchResult,
+          fetchUserAgent, fetchSessionInfo, doSearch,
+        };
+      }
+    });
+
+    // 注册 Element Plus Icons
+    for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+      app.component(key, component);
+    }
+    app.use(ElementPlus);
+    app.mount('#app');
+  </script>
+</body>
+</html>
