@@ -21,7 +21,6 @@ public class AuthController {
     public Result<User> login(@RequestBody LoginRequest req, HttpSession session) {
         Result<User> result = userService.login(req.getUsername(), req.getPassword());
         if (result.getCode() == 200) {
-            // 作业要求：session 中存入 userId（Long 类型），与拦截器检查的 key 一致
             session.setAttribute("userId", result.getData().getId());
         }
         return result;
@@ -49,11 +48,6 @@ public class AuthController {
         return Result.success("退出成功，喵！", null);
     }
 
-    // ========== DTO ==========
-
-    @Data
-    public static class LoginRequest {
-        private String username;
-        private String password;
-    }
+    //DTO
+    record LoginRequest(String username,String password){}
 }
